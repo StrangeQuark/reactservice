@@ -1,6 +1,7 @@
 
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
+import UploadPopup from "./UploadPopup"
 import VideoPlayer from "./VideoPlayer"
 import ImageViewer from "./ImageViewer"
 import MusicPlayer from "./MusicPlayer"
@@ -13,10 +14,13 @@ import UserManagementPopup from "../authservice/UserManagementPopup"
 
 const FilesList = () => {
     const [transferProgress, setTransferProgress] = useState(0)
+    const [uploadedFiles, setUploadedFiles] = useState(0)
     const [isTransferring, setIsTransferring] = useState(false)
     const [collections, setCollections] = useState([])
     const [filteredCollections, setFilteredCollections] = useState([])
     const [files, setFiles] = useState([])
+    const [folders, setFolders] = useState([])
+    const [currentFolder, setCurrentFolder] = useState("")
     const [selectedCollection, setSelectedCollection] = useState(null)
     const [viewMode, setViewMode] = useState("grid") // "grid" or "list"
     const [searchTerm, setSearchTerm] = useState("")
@@ -26,7 +30,6 @@ const FilesList = () => {
     const [popupType, setPopupType] = useState("")
     const [displayPopout, setDisplayPopout] = useState(false)
     const [currentUserRole, setCurrentUserRole] = useState(AUTHSERVICE_INTEGRATION ? null : "OWNER")
-    const fileInputRef = useRef(null)
     const { getAccessToken } = useAuth()
     
 
@@ -203,15 +206,18 @@ const FilesList = () => {
         return true
     }
 
-    const fetchFiles = async (collectionName) => {
+    const fetchFiles = async (collectionName, folderPath = currentFolder) => {
         try {
-            const response = await fetch(FILE_ENDPOINTS.GET_ALL, {
+            const response = await fetch(FILE_ENDPOINTS.GET_FOLDER, {
                 method: "POST",
                 headers: { ...getAuthHeaders(getAccessToken()), "Content-Type": "application/json" },
-                body: JSON.stringify({ collectionName })
+                body: JSON.stringify({ collectionName, folderPath })
             })
+            if(!response.ok)
+                throw new Error("Unable to load folder")
             const data = await response.json()
-            setFiles(data)
+            setFiles(data.files)
+            setFolders(data.folders)
         } catch (error) {
             console.error("Error fetching files", error)
         }
@@ -219,7 +225,10 @@ const FilesList = () => {
 
     const handleCollectionSelect = (collection) => {
         setSelectedCollection(collection)
-        fetchFiles(collection.name)
+        setFiles([])
+        setFolders([])
+        setCurrentFolder("")
+        fetchFiles(collection.name, "")
         getCurrentUserRole(collection.name)
     }
 
@@ -252,7 +261,7 @@ const FilesList = () => {
                 const url = window.URL.createObjectURL(xhr.response)
                 const a = document.createElement("a")
                 a.href = url
-                a.download = fileName
+                a.download = fileName.split("/").pop()
                 document.body.appendChild(a)
                 a.click()
                 a.remove()
@@ -273,7 +282,7 @@ const FilesList = () => {
         xhr.send(JSON.stringify({ collectionName: selectedCollection.name, fileName }))
     }
 
-    const handleDownloadAll = async () => {
+    const handleDownloadAll = async (folderPath) => {
         const xhr = new XMLHttpRequest()
         xhr.open(
             "POST",
@@ -302,7 +311,7 @@ const FilesList = () => {
                 const url = window.URL.createObjectURL(xhr.response)
                 const a = document.createElement("a")
                 a.href = url
-                a.download = `${selectedCollection.name}.zip`
+                a.download = `${folderPath ? folderPath.split("/").pop() : selectedCollection.name}.zip`
                 document.body.appendChild(a)
                 a.click()
                 a.remove()
@@ -320,7 +329,7 @@ const FilesList = () => {
             alert("File download failed")
         }
 
-        xhr.send(JSON.stringify({ collectionName: selectedCollection.name }))
+        xhr.send(JSON.stringify({ collectionName: selectedCollection.name, folderPath }))
     }
 
     const handleDelete = async (fileName) => {
@@ -343,58 +352,158 @@ const FilesList = () => {
         }
     }
 
-    const handleFileUpload = async (event) => {
-        const file = event.target.files[0]
-        if (!file) 
-            return
-
-        if(files.includes(file.name)) {
-            alert("File with this name already exists in this collection")
+    async function* readFolderEntry(entry, prefix = "") {
+        const path = prefix ? prefix + "/" + entry.name : entry.name
+        if(entry.isFile) {
+            yield { fileEntry: entry, relativePath: path }
             return
         }
+        let isEmpty = true
+        const reader = entry.createReader()
+        while(true) {
+            const entries = await new Promise((resolve, reject) => reader.readEntries(resolve, reject))
+            if(entries.length === 0)
+                break
+            isEmpty = false
+            for(const child of entries)
+                yield* readFolderEntry(child, path)
+        }
+        if(isEmpty)
+            yield { folderPath: path }
+    }
 
+    const uploadQueue = async (entries, upload, createFolder, onProgress) => {
+        const iterator = entries[Symbol.asyncIterator]?.() || entries[Symbol.iterator]()
+        let failure = null
+        let completed = 0
+        const worker = async () => {
+            while(!failure) {
+                try {
+                    const { value: entry, done } = await iterator.next()
+                    if(done || failure)
+                        return
+                    if(entry.folderPath) {
+                        await createFolder(entry.folderPath)
+                    } else {
+                        const file = entry.file || await new Promise((resolve, reject) =>
+                            entry.fileEntry.file(resolve, reject))
+                        if(failure)
+                            return
+                        await upload({ file, relativePath: entry.relativePath })
+                        completed++
+                        onProgress(completed)
+                    }
+                } catch(error) {
+                    failure = failure || error
+                }
+            }
+        }
+        await Promise.all(Array.from({ length: 3 }, worker))
+        if(failure)
+            throw new Error(`${failure.message}. ${completed} files uploaded`)
+    }
+
+    const uploadFile = (entry) => new Promise((resolve, reject) => {
         const formData = new FormData()
-        formData.append("file", file)
+        formData.append("file", entry.file)
         formData.append("collectionName", selectedCollection.name)
-
-        setIsTransferring(true)
-        setTransferProgress(0)
-
+        formData.append("relativePath", entry.relativePath)
         const xhr = new XMLHttpRequest()
         xhr.open("POST", FILE_ENDPOINTS.UPLOAD)
-
         setAuthHeader(xhr, getAccessToken())
-
-        xhr.upload.onprogress = (event) => {
-            if (event.lengthComputable) {
-                const percent = Math.round((event.loaded / event.total) * 100)
-                setTransferProgress(percent)
-            }
-        }
-
         xhr.onload = () => {
-            setIsTransferring(false)
-            setTransferProgress(0)
-
-            if (xhr.status >= 200 && xhr.status < 300) {
-                fetchFiles(selectedCollection.name)
-            } else {
-                console.error("Upload failed", xhr.responseText)
-                alert("File upload failed")
-            }
+            if(xhr.status >= 200 && xhr.status < 300)
+                resolve()
+            else
+                reject(new Error("Upload failed: " + entry.relativePath))
         }
-
-        xhr.onerror = () => {
-            setIsTransferring(false)
-            setTransferProgress(0)
-            console.error("Upload failed")
-            alert("File upload failed")
-        }
-
+        xhr.onerror = () => reject(new Error("Upload failed: " + entry.relativePath))
         xhr.send(formData)
+    })
 
-        // Reset the target value to always trigger onChange
+    const joinPath = path => currentFolder ? currentFolder + "/" + path : path
+
+    const createFolder = async (folderPath) => {
+        const response = await fetch(FILE_ENDPOINTS.CREATE_FOLDER, {
+            method: "POST",
+            headers: { ...getAuthHeaders(getAccessToken()), "Content-Type": "application/json" },
+            body: JSON.stringify({ collectionName: selectedCollection.name, folderPath })
+        })
+        if(!response.ok)
+            throw new Error("Unable to create folder: " + folderPath)
+    }
+
+    const uploadEntries = async (entries) => {
+        setIsTransferring(true)
+        setUploadedFiles(0)
+        try {
+            await uploadQueue(
+                entries,
+                entry => uploadFile({
+                    ...entry, relativePath: joinPath(entry.relativePath)
+                }),
+                path => createFolder(joinPath(path)),
+                setUploadedFiles
+            )
+            setPopupType(null)
+        } catch(error) {
+            alert(error.message)
+        } finally {
+            await fetchFiles(selectedCollection.name)
+            setIsTransferring(false)
+        }
+    }
+
+    const handleFileUpload = async (event) => {
+        const selected = Array.from(event.target.files)
         event.target.value = ""
+        if(selected.length)
+            await uploadEntries(selected.map(file => ({
+                file, relativePath: file.webkitRelativePath || file.name
+            })))
+    }
+
+    const handleFolderDrop = async (event) => {
+        event.preventDefault()
+        if(isTransferring || currentUserRole === "READ")
+            return
+        const entries = Array.from(event.dataTransfer.items)
+            .map(item => item.webkitGetAsEntry?.()).filter(Boolean)
+        if(!entries.length) {
+            const files = Array.from(event.dataTransfer.files || [])
+            if(files.length)
+                await uploadEntries(files.map(file => ({ file, relativePath: file.name })))
+            else
+                alert("Drag and drop is unavailable in this browser")
+            return
+        }
+        const readEntries = async function* () {
+            for(const entry of entries)
+                yield* readFolderEntry(entry)
+        }
+        await uploadEntries(readEntries())
+    }
+
+    const selectFolder = path => {
+        setFiles([])
+        setFolders([])
+        setCurrentFolder(path)
+        fetchFiles(selectedCollection.name, path)
+    }
+
+    const deleteFolder = async (folderPath) => {
+        if(!confirm("Delete this folder and all its contents: " + folderPath + "?"))
+            return
+        const response = await fetch(FILE_ENDPOINTS.DELETE_FOLDER, {
+            method: "DELETE",
+            headers: { ...getAuthHeaders(getAccessToken()), "Content-Type": "application/json" },
+            body: JSON.stringify({ collectionName: selectedCollection.name, folderPath })
+        })
+        if(!response.ok) {
+            alert("Unable to delete folder")
+            return
+        }
+        fetchFiles(selectedCollection.name)
     }
 
     const deleteCollection = async () => {
@@ -415,10 +524,6 @@ const FilesList = () => {
 
         fetchCollections()
         setSelectedCollection("")
-    }
-
-    const openFilePicker = () => {
-        fileInputRef.current.click()
     }
 
     const getStreamUrl = (fileName) => `${FILE_ENDPOINTS.STREAM}?collectionName=${encodeURIComponent(selectedCollection.name)}&fileName=${encodeURIComponent(fileName)}`
@@ -478,14 +583,14 @@ const FilesList = () => {
                 {selectedCollection && (
                     <div className="files-list">
                         <div className="files-list-header">
-                            <button onClick={() => setSelectedCollection(null)} className="back-button">← Back</button>
-                            <h2>{selectedCollection.name}</h2>
-                            <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden-input" />
+                            <button onClick={() => currentFolder ? selectFolder(currentFolder.split("/").slice(0, -1).join("/")) : setSelectedCollection(null)} className="back-button">← Back</button>
+                            <h2>{selectedCollection.name}{currentFolder && " / " + currentFolder}</h2>
                             <div className="files-list-right-div">
                                 {(currentUserRole !== "READ") && (
                                     <>
                                         <button onClick={() => handleDownloadAll()} className="file-button">Download all</button>
-                                        <button onClick={openFilePicker} className="file-button">Upload</button>
+                                        <button onClick={() => setPopupType("upload")} className="file-button">Upload</button>
+                                        <button onClick={() => setPopupType("create-folder")} className="file-button">Create folder</button>
                                     </>
                                 )}
                                 {(currentUserRole === "OWNER" || currentUserRole === "MANAGER") && (
@@ -518,7 +623,7 @@ const FilesList = () => {
                             </div>
                         </div>
 
-                        {isTransferring && (
+                        {isTransferring && popupType !== "upload" && (
                             <div className="transfer-progress">
                                 <progress
                                     className="progress-bar"
@@ -530,6 +635,15 @@ const FilesList = () => {
                         )}
 
                         <ul>
+                            {folders.map(folder => (
+                                <li key={folder} className="file-item">
+                                    <button className="folder-link" onClick={() => selectFolder(folder)}>📁 {folder.split("/").pop()}</button>
+                                    <div className="file-item-button-div">
+                                        <button onClick={() => handleDownloadAll(folder)} className="download-btn">Download</button>
+                                        {currentUserRole !== "READ" && <button onClick={() => deleteFolder(folder)} className="file-delete-btn">Delete</button>}
+                                    </div>
+                                </li>
+                            ))}
                             {files.map((file, index) => {
                                 const fileExtension = file.split('.').pop().toLowerCase()
                                 const isVideo = videoExtensions.includes(fileExtension)
@@ -538,7 +652,7 @@ const FilesList = () => {
 
                                 return(
                                     <li key={index} className="file-item">
-                                        <span>{file}</span>
+                                        <span>{file.split("/").pop()}</span>
                                         <div className="file-item-button-div">
                                             {isVideo && <button onClick={() => handleVideo(file)} className="stream-btn">Stream</button>}
                                             {isImage && <button onClick={() => handleImage(file)} className="view-btn">View</button>}
@@ -557,6 +671,27 @@ const FilesList = () => {
                     </div>
                 )}
 
+                {popupType === "create-folder" && (
+                    <InputPopup
+                        label="Create a new folder"
+                        inputs={[{ name: "folderName", labelValue: "Folder name" }]}
+                        onSubmit={async values => {
+                            if(!values.folderName || /[\\/]/.test(values.folderName) || [".", ".."].includes(values.folderName)) {
+                                alert("Enter a folder name without path separators")
+                                return false
+                            }
+                            try {
+                                await createFolder(joinPath(values.folderName))
+                                await fetchFiles(selectedCollection.name)
+                                return true
+                            } catch(error) {
+                                alert(error.message)
+                                return false
+                            }
+                        }}
+                        onClose={() => setPopupType(null)}
+                    />
+                )}
                 {/* Create collection popup */}
                 {popupType === "create-collection" && (
                     <InputPopup
@@ -580,6 +715,15 @@ const FilesList = () => {
                     />
                 )}
             </div>
+            {popupType === "upload" && currentUserRole !== "READ" && (
+                <UploadPopup
+                    onFilesSelected={handleFileUpload}
+                    onDrop={handleFolderDrop}
+                    onClose={() => setPopupType(null)}
+                    isTransferring={isTransferring}
+                    uploadedFiles={uploadedFiles}
+                />
+            )}
         </div>
     )
 }
