@@ -92,6 +92,9 @@ let EMAIL_ENDPOINTS = {
 }
 
 let FILE_ENDPOINTS = {
+  GET_FOLDER: `${FILE_API_BASE_URL}/api/file/get-folder`,
+  CREATE_FOLDER: `${FILE_API_BASE_URL}/api/file/create-folder`,
+  DELETE_FOLDER: `${FILE_API_BASE_URL}/api/file/delete-folder`,
   GET_ALL: `${FILE_API_BASE_URL}/api/file/get-all`,
   GET_ALL_COLLECTIONS: `${FILE_API_BASE_URL}/api/file/get-all-collections`,
   NEW_COLLECTION: `${FILE_API_BASE_URL}/api/file/new-collection`,
