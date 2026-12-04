@@ -23,6 +23,7 @@ services:
     ports:
       - "6080:80"
     container_name: react-service
+    restart: unless-stopped
     environment:
       CSP_ALLOWED_SOURCES: ${CSP_ALLOWED_SOURCES}
     labels:
