@@ -65,6 +65,10 @@
   --theme-toggle-moon-muted: #475569;
 }
 
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
 html {
   background-color: var(--app-bg);
 }
@@ -77,6 +81,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   min-height: 100vh;
+  min-height: 100dvh;
   background-color: var(--app-bg);
   color: var(--app-text);
   transition: background-color 0.25s ease, color 0.25s ease;
@@ -84,6 +89,7 @@ body {
 
 #root {
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 code {
@@ -110,10 +116,9 @@ input[data-autocompleted] {
 
 .popup-overlay {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    inset: 0;
+    padding: 24px;
+    overflow-y: auto;
     background: var(--app-overlay);
     display: flex;
     justify-content: center;
@@ -129,8 +134,10 @@ input[data-autocompleted] {
     background: var(--app-popup-bg);
     padding: 20px;
     border-radius: 10px;
-    width: 90%;
-    max-width: 800px;
+    width: min(100%, 840px);
+    min-width: 0;
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -148,11 +155,38 @@ input[data-autocompleted] {
     cursor: pointer;
     transition: background-color 0.3s ease;
     min-width: 5rem;
-    width: 5vw;
+    width: auto;
+    min-height: 44px;
 }
 
 .popup-content input {
     width: 90%;
+}
+
+.media-popup {
+    padding-top: 64px;
+}
+
+.media-content {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+}
+
+.media-popup .close-btn, .media-popup .video-close-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    font-size: 24px;
+    color: white;
+    cursor: pointer;
 }
 
 :root[data-theme="dark"] .popup-content input {
@@ -165,17 +199,16 @@ input[data-autocompleted] {
   border-radius: 20px;
   background-color: #282c34;
   padding: 20px 40px 20px 40px;
-  width: 14vw;
-  min-width: 230px;
+  width: clamp(310px, calc(14vw + 80px), 480px);
+  max-width: calc(100% - 32px);
+  margin: clamp(24px, 12vh, 120px) auto;
   
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  position: absolute;
-  top: 55vh;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  position: relative;
+  overflow-wrap: anywhere;
 }
 
 .auth-div b {
@@ -191,8 +224,8 @@ input[data-autocompleted] {
 }
 
 .auth-div form {
-  width: 12vw;
-  min-width: 200px;
+  width: 100%;
+  min-width: 0;
 }
 
 .auth-div hr {
@@ -226,6 +259,9 @@ input[data-autocompleted] {
   border: none;
   outline: none;
   margin-top: 2vh;
+  width: 100%;
+  min-height: 44px;
+  font-size: 16px;
 }
 
 .auth-div button {
@@ -233,11 +269,52 @@ input[data-autocompleted] {
   border-radius: 30px;
   padding-top: 5px;
   padding-bottom: 5px;
-  height: 3.5vh;
+  min-height: 44px;
+  font-size: 16px;
   cursor: pointer;
 }
 
 .error-div {
   height: 140px;
   display: flex;
+}
+
+@media (max-width: 900px), (max-height: 700px) {
+  .auth-div {
+    margin: 24px auto;
+    padding: 24px;
+  }
+
+  .auth-div h1 {
+    font-size: 1.7rem;
+  }
+
+  .auth-div hr {
+    margin-bottom: 24px;
+  }
+
+  .auth-div .error-div {
+    height: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .popup-overlay {
+    padding: 12px;
+  }
+
+  .popup-content {
+    padding: 20px 16px;
+    max-height: calc(100dvh - 24px);
+  }
+
+  .popup-content h1 {
+    font-size: 1.5rem;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+
+  .media-popup {
+    padding-top: 64px;
+  }
 }

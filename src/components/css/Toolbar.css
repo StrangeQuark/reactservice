@@ -3,7 +3,12 @@
   border-bottom: 1px solid var(--app-toolbar-border);
   background-color: var(--app-toolbar-bg);
   position: relative;
-  height: 6vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 6px 12px;
   transition: background-color 0.25s ease, border-color 0.25s ease;
 }
 
@@ -19,8 +24,8 @@
 
 .toolbar img {
   cursor: pointer;
-  height: 5vh;
-  padding: 0.5vh 0.5vw;
+  height: 48px;
+  max-width: 100%;
 }
 
 .toolbar svg {
@@ -53,10 +58,11 @@
   border: 1px solid var(--app-border);
   border-radius: 12px;
   box-shadow: var(--app-shadow);
-  width: 50%;
-  position: fixed;
-  right: 3%;
-  top: 6vh;
+  width: 200px;
+  max-width: calc(100vw - 24px);
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
   z-index: 10;
 }
 
@@ -75,29 +81,27 @@
 }
 
 .center-div {
-  position: absolute;
+  position: relative;
   display: flex;
   align-items: center;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  min-width: 0;
 }
 
 .left-div {
   display: flex;
   align-items: center;
-  float: left;
-  width: 33%;
+  min-width: 0;
 }
 
 .right-div {
-  position: absolute;
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  top: 50%;
-  left: 100%;
-  transform: translate(-100%, -50%);
+  justify-self: end;
+  justify-content: flex-end;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .option {
@@ -117,7 +121,12 @@
   background-color: var(--app-toolbar-bg);
   font-size: 120%;
   font-weight: 1000;
-  height: 6vh;
+  min-height: 44px;
+  min-width: 0;
+  max-width: 224px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   border: none;
   margin-right: 0.5vw;
   transition: color 0.25s ease, background-color 0.25s ease;
@@ -129,6 +138,7 @@
   align-items: center;
   justify-content: center;
   width: 64px;
+  flex-shrink: 0;
   height: 34px;
   padding: 0;
   border: 1px solid var(--app-border);
@@ -217,7 +227,32 @@
   display: none; /* hidden on desktop */
 }
 
-@media (max-width: 600px) {
+.toolbar-login-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.toolbar-login-button svg {
+  padding: 0;
+}
+
+@media (max-width: 900px) {
+  .toolbar {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .right-div {
+    gap: 8px;
+  }
+
   .center-div a {
     display: none; /* hide normal links on mobile */
   }
@@ -230,19 +265,21 @@
     background: var(--app-toolbar-bg);
     color: var(--app-toolbar-text);
     border: none;
+    min-height: 44px;
+    padding: 0 8px;
   }
 
   .center-dropdown-container {
     display: none;
     position: absolute;
-    top: 4vh;
-    left: 50%;
-    transform: translateX(-50%);
+    top: calc(100% + 8px);
+    left: 0;
     background-color: var(--app-toolbar-bg);
     border: 1px solid var(--app-border-strong);
     z-index: 10;
     flex-direction: column;
     min-width: 200px;
+    max-width: calc(100vw - 80px);
     border-radius: 12px;
     box-shadow: var(--app-shadow);
   }
@@ -255,7 +292,8 @@
     background: var(--app-toolbar-bg);
     color: var(--app-toolbar-text);
     cursor: pointer;
-    font-size: 2rem;
+    font-size: 1rem;
+    min-height: 44px;
   }
 
   .center-dropdown-container.show {

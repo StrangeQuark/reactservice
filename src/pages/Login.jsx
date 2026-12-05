@@ -5,11 +5,13 @@ import UserLoginForm from './../components/authservice/UserLoginForm'
 
 const Login = () => {
     return(
-        <>
+        <div className="login-page">
             <Toolbar />
 
-            <UserLoginForm />
-        </>
+            <main className="login-content">
+                <UserLoginForm />
+            </main>
+        </div>
     )
 }
 

@@ -41,9 +41,9 @@ const MusicPlayer = ({ audioUrl, onClose, token }) => {
 
     return (
         <div className="popup-overlay">
-            <div className="popup-content">
+            <div className="popup-content media-popup music-player-popup">
                 <button className="close-btn" onClick={onClose}>×</button>
-                <div>
+                <div className="media-content">
                     <audio key={blobUrl} data-testid="audio-player" controls>
                         <source src={blobUrl} data-testid="audio-source" type={getMimeType(audioUrl)} />
                     </audio>

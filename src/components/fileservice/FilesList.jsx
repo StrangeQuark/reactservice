@@ -9,7 +9,7 @@ import "./css/FilesList.css"
 import { AUTHSERVICE_INTEGRATION, FILE_ENDPOINTS, getAuthHeaders, setAuthHeader } from "../../config"
 import { useAuth } from "../../context/AuthContext"
 import InputPopup from "../InputPopup"
-import { FaCog } from "react-icons/fa"
+import { FaCog, FaDownload, FaUpload, FaFolderPlus } from "react-icons/fa"
 import UserManagementPopup from "../authservice/UserManagementPopup"
 
 const FilesList = () => {
@@ -583,20 +583,32 @@ const FilesList = () => {
                 {selectedCollection && (
                     <div className="files-list">
                         <div className="files-list-header">
-                            <button onClick={() => currentFolder ? selectFolder(currentFolder.split("/").slice(0, -1).join("/")) : setSelectedCollection(null)} className="back-button">← Back</button>
+                            <button onClick={() => currentFolder ? selectFolder(currentFolder.split("/").slice(0, -1).join("/")) : setSelectedCollection(null)}
+                                className="back-button" aria-label="Back" title="Back">
+                                <span aria-hidden="true">←</span><span className="back-button-label"> Back</span>
+                            </button>
                             <h2>{selectedCollection.name}{currentFolder && " / " + currentFolder}</h2>
                             <div className="files-list-right-div">
                                 {(currentUserRole !== "READ") && (
                                     <>
-                                        <button onClick={() => handleDownloadAll()} className="file-button">Download all</button>
-                                        <button onClick={() => setPopupType("upload")} className="file-button">Upload</button>
-                                        <button onClick={() => setPopupType("create-folder")} className="file-button">Create folder</button>
+                                        <button onClick={() => handleDownloadAll()} className="file-button file-icon-button" aria-label="Download all" title="Download all">
+                                            <FaDownload aria-hidden="true" />
+                                        </button>
+                                        <button onClick={() => setPopupType("upload")} className="file-button file-icon-button" aria-label="Upload" title="Upload">
+                                            <FaUpload aria-hidden="true" />
+                                        </button>
+                                        <button onClick={() => setPopupType("create-folder")} className="file-button file-icon-button" aria-label="Create folder" title="Create folder">
+                                            <FaFolderPlus aria-hidden="true" />
+                                        </button>
                                     </>
                                 )}
                                 {(currentUserRole === "OWNER" || currentUserRole === "MANAGER") && (
                                     <div className="cog-wrapper">
                                         {selectedCollection && (
-                                            <FaCog data-testid="cog-icon" onClick={() => setDisplayPopout(!displayPopout)}/>
+                                            <button className="file-button file-icon-button" aria-label="Settings" title="Settings"
+                                                aria-expanded={displayPopout} aria-controls="file-popout-container" onClick={() => setDisplayPopout(!displayPopout)}>
+                                                <FaCog data-testid="cog-icon" aria-hidden="true" />
+                                            </button>
                                         )}
 
                                         {displayPopout && (

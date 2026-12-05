@@ -636,9 +636,11 @@ const VaultList = () => {
                                     autoComplete="off"
                                     name={`vault-var-${indexOfFirstVar + index}`}
                                 />
-                                <FaEye id={`unmask-${v.key}`} className="row-icon" onClick={() => toggleMaskOne(indexOfFirstVar + index)} />
-                                <FaRegClipboard id={`copy-${v.key}`} data-testid="clipboard-icon" className="row-icon" onClick={() => copyValue(v.value)} />
-                                <FaTrash id={`delete-${v.key}`} data-testid="trash-icon" className="row-icon" onClick={() => deleteVariable(v.key)} />
+                                <div className="vault-row-actions">
+                                    <FaEye id={`unmask-${v.key}`} className="row-icon" onClick={() => toggleMaskOne(indexOfFirstVar + index)} />
+                                    <FaRegClipboard id={`copy-${v.key}`} data-testid="clipboard-icon" className="row-icon" onClick={() => copyValue(v.value)} />
+                                    <FaTrash id={`delete-${v.key}`} data-testid="trash-icon" className="row-icon" onClick={() => deleteVariable(v.key)} />
+                                </div>
                             </div>
                         ))}
                     </div>

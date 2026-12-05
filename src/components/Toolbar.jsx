@@ -50,9 +50,10 @@ const Toolbar = () => {
                 <a href="/vpn" data-testid="vpn-nav-link">VPN</a>}
 
                 {/* Mobile dropdown start*/}
-                <button className="center-dropdown-button" onClick={() => setCenterDropdownOpen(!centerDropdownOpen)}>Menu</button>
+                <button className="center-dropdown-button" aria-expanded={centerDropdownOpen} aria-controls="mobile-navigation"
+                    onClick={() => setCenterDropdownOpen(!centerDropdownOpen)}>Menu</button>
 
-                <div className={`center-dropdown-container ${centerDropdownOpen ? "show" : ""}`}>
+                <div id="mobile-navigation" className={`center-dropdown-container ${centerDropdownOpen ? "show" : ""}`}>
                     <button onClick={() => { navigateTo("/") }}>Home</button>
                     {FILESERVICE_INTEGRATION && <button onClick={() => { navigateTo("/files") }}>Files</button>}
                     {VAULTSERVICE_INTEGRATION && <button onClick={() => { navigateTo("/vault") }}>Vault</button>}
@@ -76,7 +77,12 @@ const Toolbar = () => {
                         <span className="theme-toggle-thumb" />
                     </span>
                 </button>
-                {AUTHSERVICE_INTEGRATION && (!isLoggedIn ? <RiLoginCircleLine id="loginButton" data-testid="loginButton" size={"2em"} onClick={() => navigateTo("/login")}/> : <button id="userButton" className="user-button" onClick={() => setDisplayPopout(!displayPopout)}>{username}</button>)}
+                {AUTHSERVICE_INTEGRATION && (!isLoggedIn ?
+                    <button className="toolbar-login-button" aria-label="Log in" onClick={() => navigateTo("/login")}>
+                        <RiLoginCircleLine id="loginButton" data-testid="loginButton" size={"2em"} />
+                    </button> :
+                    <button id="userButton" className="user-button" title={username} aria-expanded={displayPopout}
+                        aria-controls="center-popout-container" onClick={() => setDisplayPopout(!displayPopout)}>{username}</button>)}
                 {
                     AUTHSERVICE_INTEGRATION && displayPopout && (<div id='center-popout-container' className="center-popout-container">
                         <button onClick={() => {
