@@ -28,9 +28,9 @@ const ImageViewer = ({ imageUrl, onClose, token }) => {
 
     return (
         <div className="popup-overlay">
-            <div className="popup-content">
+            <div className="popup-content media-popup image-viewer">
                 <button className="close-btn" onClick={onClose}>×</button>
-                <div>
+                <div className="media-content">
                     <img data-testid="image" src={blobUrl} alt=""/>
                 </div>
             </div>

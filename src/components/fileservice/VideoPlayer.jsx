@@ -5,9 +5,9 @@ import "./css/VideoPlayer.css"
 const VideoPlayer = ({ videoUrl, onClose }) => {
     return (
         <div className="popup-overlay">
-            <div className="popup-content">
+            <div className="popup-content media-popup">
                 <button className="video-close-btn" onClick={onClose}>X</button>
-                <div>
+                <div className="media-content">
                     <video data-testid="video-player" className="video-player" controls crossOrigin="use-credentials" src={videoUrl}>
                         Your browser does not support the video tag
                     </video>

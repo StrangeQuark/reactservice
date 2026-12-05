@@ -159,9 +159,9 @@ const UserManagementPopup = ({ onClose, loadUsers, addUser, deleteUser, getAllRo
                     </div>
                     {currentUsers.map((user, idx) => (
                         <div key={idx} className="user-row">
-                            <span>{user.username}</span>
-                            <span>{user.email}</span>
-                            <span>
+                            <span data-label="Username">{user.username}</span>
+                            <span data-label="Email">{user.email}</span>
+                            <span data-label="Role">
                                 {editingUser === user.username ? (
                                     <select data-testid="role-select" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
                                         {roles.map((role) => (
@@ -172,7 +172,7 @@ const UserManagementPopup = ({ onClose, loadUsers, addUser, deleteUser, getAllRo
                                     user.role
                                 )}
                             </span>
-                            <span className="actions">
+                            <span className="actions" data-label="Actions">
                                 {editingUser === user.username ? (
                                     <>
                                         <button onClick={() => handleSaveRole(user.username)}>Save</button>

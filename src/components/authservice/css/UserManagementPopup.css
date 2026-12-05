@@ -4,6 +4,7 @@
 .user-manager-overlay {
     position: fixed;
     inset: 0;
+    padding: 24px;
     background: var(--app-overlay);
     display: flex;
     justify-content: center;
@@ -15,9 +16,8 @@
     background: var(--app-surface-elevated);
     border-radius: 12px;
     padding: 25px;
-    width: 80%;
-    max-width: 900px;
-    max-height: 85vh;
+    width: min(100%, 950px);
+    max-height: calc(100dvh - 48px);
     overflow-y: auto;
     font-family: Arial, sans-serif;
     color: var(--app-text);
@@ -41,6 +41,10 @@
     font-size: 22px;
     cursor: pointer;
     transition: color 0.2s ease;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    padding: 10px;
 }
 .close-icon:hover {
     color: #c00;
@@ -58,7 +62,9 @@
 .user-controls input {
     flex: 1;
     padding: 8px 10px;
-    font-size: 14px;
+    font-size: 16px;
+    min-width: 0;
+    min-height: 44px;
     border-radius: 6px;
     border: 1px solid var(--app-border-strong);
     background: var(--app-input-bg);
@@ -74,6 +80,7 @@
     background-color: #007bff;
     color: white;
     transition: background-color 0.2s ease;
+    min-height: 44px;
 }
 
 .user-controls button:hover {
@@ -83,7 +90,7 @@
 /* Search dropdown results */
 .search-dropdown {
     position: absolute;
-    top: 42px;
+    top: 100%;
     left: 0;
     right: 0;
     background: var(--app-surface-elevated);
@@ -100,6 +107,7 @@
     cursor: pointer;
     font-size: 14px;
     transition: background 0.2s;
+    overflow-wrap: anywhere;
 }
 .search-result:hover {
     background: var(--app-surface-muted);
@@ -117,7 +125,7 @@
 .user-header,
 .user-row {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr 120px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(80px, 1fr) minmax(140px, auto);
     gap: 8px;
     padding: 10px;
     font-size: 14px;
@@ -128,6 +136,11 @@
     background: var(--app-surface-muted);
     font-weight: bold;
     border-bottom: 1px solid var(--app-border);
+}
+
+.user-row > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .user-row {
@@ -141,11 +154,13 @@
 /* Inline role editing */
 .user-row select {
     padding: 6px 8px;
-    font-size: 14px;
+    font-size: 16px;
     border-radius: 6px;
     border: 1px solid var(--app-border-strong);
     background: var(--app-input-bg);
     color: var(--app-input-text);
+    max-width: 100%;
+    min-height: 44px;
 }
 
 /* Action icons + buttons */
@@ -153,10 +168,13 @@
     display: flex;
     gap: 8px;
     align-items: center;
+    flex-wrap: wrap;
 }
 
-.row-icon {
-    padding: 6px;
+.user-manager-popup .row-icon {
+    padding: 10px;
+    width: 44px;
+    height: 44px;
     font-size: 16px;
     background-color: var(--app-surface-muted);
     border: 1px solid var(--app-border-strong);
@@ -165,7 +183,7 @@
     transition: background-color 0.15s ease;
 }
 
-.row-icon:hover {
+.user-manager-popup .row-icon:hover {
     background-color: var(--app-surface-hover);
 }
 
@@ -176,6 +194,7 @@
     border-radius: 6px;
     cursor: pointer;
     transition: background-color 0.2s;
+    min-height: 44px;
 }
 
 .actions button:first-of-type {
@@ -228,4 +247,52 @@
 .pagination button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+    .user-manager-overlay {
+        padding: 12px;
+    }
+
+    .user-manager-popup {
+        padding: 16px;
+        max-height: calc(100dvh - 24px);
+    }
+
+    .user-controls {
+        flex-wrap: wrap;
+    }
+
+    .user-controls input {
+        flex-basis: 160px;
+    }
+
+    .user-header {
+        display: none;
+    }
+
+    .user-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .user-row > span {
+        display: grid;
+        grid-template-columns: 80px minmax(0, 1fr);
+        gap: 8px;
+        align-items: center;
+    }
+
+    .user-row > span::before {
+        content: attr(data-label);
+        font-weight: 600;
+    }
+
+    .user-row .actions {
+        display: flex;
+    }
+
+    .user-row .actions::before {
+        width: 80px;
+    }
 }

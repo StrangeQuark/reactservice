@@ -1,19 +1,47 @@
 .input-div {
-    padding: 4vh;
+    width: 100%;
+    padding: 24px;
 }
 
 .input-row {
     color: white;
     display: grid;
-    grid-template-columns: 1fr 3fr;
-    white-space: nowrap;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
     font-size: 1.3rem;
-    gap: 1vw;
+    gap: 12px;
     align-items: center;
+    margin-bottom: 12px;
+    overflow-wrap: anywhere;
 }
 
-.input-row input {
-    font-size: 1.3rem;
+.popup-content .input-row input {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+}
+
+.input-popup-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+}
+
+.input-popup-actions button {
+    margin: 0;
+}
+
+@media (max-width: 640px) {
+    .input-div {
+        padding: 16px 0;
+    }
+
+    .input-row {
+        grid-template-columns: minmax(0, 1fr);
+        font-size: 1rem;
+        gap: 8px;
+    }
 }
 
 .submit-button {

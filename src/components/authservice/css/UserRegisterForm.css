@@ -26,3 +26,16 @@
 .request-success-anchor {
   text-decoration: underline !important;
 }
+
+@media (max-width: 640px) {
+  .register-form input {
+    padding-right: 28px;
+  }
+
+  .register-form .check-circle,
+  .register-form .circle-x-mark {
+    left: auto;
+    right: 0;
+    top: 50%;
+  }
+}

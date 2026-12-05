@@ -2,11 +2,26 @@
 
 .main-settings-container {
     display: flex;
+    gap: 24px;
+    width: 100%;
+    max-width: 1100px;
+    margin: 32px auto;
+    padding: 24px;
 }
 
 .settings-content {
     flex: 1;
+    min-width: 0;
     display: flex;
     justify-content: center;
-    align-items: center;
+    align-items: flex-start;
+}
+
+@media (max-width: 640px) {
+    .main-settings-container {
+        flex-direction: column;
+        gap: 16px;
+        padding: 16px;
+        margin: 16px auto;
+    }
 }

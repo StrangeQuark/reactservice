@@ -41,7 +41,7 @@ const InputPopup = ({ label, inputs, onSubmit, onClose }) => {
                         )
                     })}
                     </div>
-                <div>
+                <div className="input-popup-actions">
                     <button className="submit-button" onClick={handleSubmit}>
                         Save
                     </button>
